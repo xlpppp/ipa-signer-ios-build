@@ -106,12 +106,14 @@ struct ServerManualSigningView: View {
             Button("覆盖方案") { saveScheme() }
         }
     }
+    private var signSummary: String {
+        let label = review?.profile.reviewLabel ?? "请重新选择配置"
+        return item.title + " · v" + item.version + "\n" + item.id + "\n" + label
+    }
     private func signConfirmation<Content: View>(_ content: Content) -> some View {
         content.confirmationDialog("提交本次服务器签名？", isPresented: $confirmSign, titleVisibility: .visible) {
             Button("提交签名") { Task { await submit() } }
-        } message: {
-            Text(item.title + " · v" + item.version + "\n" + item.id + "\n" + (review?.profile.reviewLabel ?? "请重新选择配置"))
-        }
+        } message: { Text(signSummary) }
     }
     private var profileSection: some View {
         Section("签名配置") {
