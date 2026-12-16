@@ -1,0 +1,47 @@
+name: Unsigned iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: brew install xcodegen xz zstd pkg-config
+
+      - name: Prepare pinned public dependencies and compile without signing
+        run: |
+          set -euo pipefail
+          python3 ios/ci/prepare_sidesign.py
+          python3 ios/ci/prepare_minimuxer.py
+          xcodegen generate --spec ios/IPASignerMobile/project.yml --project ios/IPASignerMobile
+          xcodebuild -resolvePackageDependencies -project ios/IPASignerMobile/IPASignerMobile.xcodeproj -scheme IPASignerMobile
+          xcodebuild -quiet -project ios/IPASignerMobile/IPASignerMobile.xcodeproj \
+            -scheme IPASignerMobile -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/IPASignerMobile.app"
+          test -d "$app/PlugIns/ShareImport.appex"
+          mkdir -p artifacts
+          bash ios/ci/package_own_ipa.sh "$app" "$GITHUB_WORKSPACE/artifacts/IPASignerMobile-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: artifacts/IPASignerMobile-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

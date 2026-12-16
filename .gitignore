@@ -1,0 +1,6 @@
+.build/
+DerivedData/
+*.ipa
+*.p12
+*.mobileprovision
+.env
