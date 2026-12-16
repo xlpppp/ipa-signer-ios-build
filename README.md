@@ -4,4 +4,4 @@ Public build-only snapshot of the iOS client. It contains no signing keys, certi
 
 The GitHub Actions workflow compiles an unsigned IPA. That file cannot be installed until it is signed separately.
 
-Source snapshot: `da92d35c08cc447c76ee0991d0c3e759da793713`.
+Source snapshot: `bcac0c0adb6b90bcdbad43d6933a4a63d29b6e56`.

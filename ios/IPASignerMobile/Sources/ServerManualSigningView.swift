@@ -49,7 +49,7 @@ struct ServerManualSigningView: View {
     }
     private var selectedProfile: ServerProfileSummary? { profiles.first { $0.id == profileID } }
     private var plugins: [ServerPluginBinding] { configuration?.plugin_bindings.filter { $0.bundle_id == item.bundle_id } ?? [] }
-    var body: some View { confirmations(modeChanges(sessionChanges(form))) }
+    var body: some View { signConfirmation(schemeConfirmation(bindingConfirmation(modeChanges(sessionChanges(form))))) }
     private var form: some View {
         Form {
             Section("本次原始版本") {
@@ -96,15 +96,18 @@ struct ServerManualSigningView: View {
             }
         }
     }
-    private func confirmations<Content: View>(_ content: Content) -> some View {
-        content
-        .confirmationDialog("替换该配置的扩展绑定？", isPresented: $confirmBinding, titleVisibility: .visible) {
+    private func bindingConfirmation<Content: View>(_ content: Content) -> some View {
+        content.confirmationDialog("替换该配置的扩展绑定？", isPresented: $confirmBinding, titleVisibility: .visible) {
             Button("保存绑定") { Task { await save() } }
         }
-        .confirmationDialog("覆盖同名签名方案？", isPresented: $confirmSchemeSave, titleVisibility: .visible) {
+    }
+    private func schemeConfirmation<Content: View>(_ content: Content) -> some View {
+        content.confirmationDialog("覆盖同名签名方案？", isPresented: $confirmSchemeSave, titleVisibility: .visible) {
             Button("覆盖方案") { saveScheme() }
         }
-        .confirmationDialog("提交本次服务器签名？", isPresented: $confirmSign, titleVisibility: .visible) {
+    }
+    private func signConfirmation<Content: View>(_ content: Content) -> some View {
+        content.confirmationDialog("提交本次服务器签名？", isPresented: $confirmSign, titleVisibility: .visible) {
             Button("提交签名") { Task { await submit() } }
         } message: {
             Text(item.title + " · v" + item.version + "\n" + item.id + "\n" + (review?.profile.reviewLabel ?? "请重新选择配置"))
