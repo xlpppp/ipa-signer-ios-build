@@ -49,7 +49,7 @@ struct ServerManualSigningView: View {
     }
     private var selectedProfile: ServerProfileSummary? { profiles.first { $0.id == profileID } }
     private var plugins: [ServerPluginBinding] { configuration?.plugin_bindings.filter { $0.bundle_id == item.bundle_id } ?? [] }
-    var body: some View { applyLifecycle(form) }
+    var body: some View { confirmations(modeChanges(sessionChanges(form))) }
     private var form: some View {
         Form {
             Section("本次原始版本") {
@@ -70,7 +70,7 @@ struct ServerManualSigningView: View {
             }
         }.disabled(!currentSession).navigationTitle("签名与扩展配置")
     }
-    private func applyLifecycle<Content: View>(_ content: Content) -> some View {
+    private func sessionChanges<Content: View>(_ content: Content) -> some View {
         content
         .onChange(of: client.signingSessionEpoch) { _ in configuration = nil; profileID = ""; bindings = [:]; dylibs = nil; choices = ServerManualChoices(); confirmBinding = false; confirmSign = false; pluginManager = false; schemes = []; selectedScheme = ""; schemeName = ""; confirmSchemeSave = false }
         .task { await load() }
@@ -78,6 +78,9 @@ struct ServerManualSigningView: View {
             if value != .active { confirmBinding = false; confirmSign = false; confirmSchemeSave = false }
         }
         .onDisappear { choices.deviceUDID = "" }
+    }
+    private func modeChanges<Content: View>(_ content: Content) -> some View {
+        content
         .onChange(of: profileID) { _ in reloadBindings() }
         .onChange(of: choices.groupSigning) { enabled in if enabled { clearIncompatibleOptions(); choices.vpnRebundle = false; choices.vpnMinimal = false } }
         .onChange(of: choices.vpnRebundle) { enabled in
@@ -92,6 +95,9 @@ struct ServerManualSigningView: View {
                 }
             }
         }
+    }
+    private func confirmations<Content: View>(_ content: Content) -> some View {
+        content
         .confirmationDialog("替换该配置的扩展绑定？", isPresented: $confirmBinding, titleVisibility: .visible) {
             Button("保存绑定") { Task { await save() } }
         }
