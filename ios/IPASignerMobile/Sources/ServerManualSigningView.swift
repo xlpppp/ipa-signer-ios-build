@@ -49,7 +49,8 @@ struct ServerManualSigningView: View {
     }
     private var selectedProfile: ServerProfileSummary? { profiles.first { $0.id == profileID } }
     private var plugins: [ServerPluginBinding] { configuration?.plugin_bindings.filter { $0.bundle_id == item.bundle_id } ?? [] }
-    var body: some View {
+    var body: some View { applyLifecycle(form) }
+    private var form: some View {
         Form {
             Section("本次原始版本") {
                 Text(item.title + " · v" + item.version)
@@ -68,6 +69,9 @@ struct ServerManualSigningView: View {
                 if let message { Text(message).font(.caption) }
             }
         }.disabled(!currentSession).navigationTitle("签名与扩展配置")
+    }
+    private func applyLifecycle<Content: View>(_ content: Content) -> some View {
+        content
         .onChange(of: client.signingSessionEpoch) { _ in configuration = nil; profileID = ""; bindings = [:]; dylibs = nil; choices = ServerManualChoices(); confirmBinding = false; confirmSign = false; pluginManager = false; schemes = []; selectedScheme = ""; schemeName = ""; confirmSchemeSave = false }
         .task { await load() }
         .onChange(of: phase) { value in
