@@ -136,7 +136,10 @@ def check(path, *, project=PROJECT):
             if exe_path not in names or not regular(exe_path):
                 raise ValueError('COMPONENT_EXECUTABLE')
             if p.get('CFBundleShortVersionString') != version or p.get('CFBundleVersion') != build:
-                raise ValueError('COMPONENT_RELEASE_VERSION')
+                raise ValueError(
+                    'COMPONENT_RELEASE_VERSION %s short=%r build=%r expected=%s/%s'
+                    % (bid, p.get('CFBundleShortVersionString'), p.get('CFBundleVersion'), version, build)
+                )
             if bid == SHARE:
                 extension = p.get('NSExtension')
                 if not isinstance(extension, dict) or extension.get('NSExtensionPointIdentifier') != 'com.apple.share-services':
